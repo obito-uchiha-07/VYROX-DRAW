@@ -24,24 +24,35 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.obito.autodraw.overlay.SmartDrawingFrameService
-import kotlinx.coroutines.delay
 
 @Composable
 fun SmartDrawingFrameControl(modifier: Modifier = Modifier, onSaveAndExit: () -> Unit = {}) {
     val context = LocalContext.current
-    var enabled by remember { mutableStateOf(false) }
+    var enabled by remember(framePrefs) { mutableStateOf(framePrefs.getBoolean("enabled", false)) }
     val framePrefs = remember(context) {
         context.getSharedPreferences(SmartDrawingFrameService.PREFS, android.content.Context.MODE_PRIVATE)
     }
     var allowed by remember(context) {
         mutableStateOf(Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(context))
     }
-    LaunchedEffect(Unit) {
-        framePrefs.edit().putInt("cursor_size_dp", 24).apply()
-        while (true) {
-            enabled = framePrefs.getBoolean("enabled", false)
-            allowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(context)
-            delay(300)
+    // Observe real preference changes instead of polling every 300 ms.
+    // Keep the user's saved cursor size; do not reset it whenever this UI opens.
+    DisposableEffect(framePrefs, context) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
+            if (key == "enabled") enabled = prefs.getBoolean("enabled", false)
+        }
+        framePrefs.registerOnSharedPreferenceChangeListener(listener)
+        val lifecycle = (context as? androidx.activity.ComponentActivity)?.lifecycle
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                enabled = framePrefs.getBoolean("enabled", false)
+                allowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(context)
+            }
+        }
+        lifecycle?.addObserver(observer)
+        onDispose {
+            framePrefs.unregisterOnSharedPreferenceChangeListener(listener)
+            lifecycle?.removeObserver(observer)
         }
     }
 
