@@ -28,10 +28,10 @@ import com.obito.autodraw.overlay.SmartDrawingFrameService
 @Composable
 fun SmartDrawingFrameControl(modifier: Modifier = Modifier, onSaveAndExit: () -> Unit = {}) {
     val context = LocalContext.current
-    var enabled by remember(framePrefs) { mutableStateOf(framePrefs.getBoolean("enabled", false)) }
     val framePrefs = remember(context) {
         context.getSharedPreferences(SmartDrawingFrameService.PREFS, android.content.Context.MODE_PRIVATE)
     }
+    var enabled by remember(framePrefs) { mutableStateOf(framePrefs.getBoolean("enabled", false)) }
     var allowed by remember(context) {
         mutableStateOf(Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(context))
     }
