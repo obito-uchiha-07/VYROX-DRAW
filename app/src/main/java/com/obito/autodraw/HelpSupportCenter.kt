@@ -68,7 +68,7 @@ fun HelpSupportCenter(
             Row(verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Image(
-                    painter = painterResource(R.drawable.owner_weplay_mascot),
+                    painter = painterResource(R.drawable.vyrox_dp),
                     contentDescription = "VYROX owner profile",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.size(62.dp).clip(RoundedCornerShape(14.dp))
