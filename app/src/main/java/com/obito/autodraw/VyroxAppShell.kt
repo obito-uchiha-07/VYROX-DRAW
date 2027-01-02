@@ -139,6 +139,18 @@ fun VyroxAppShell() {
         }
         var serverOff by remember { mutableStateOf(false) }
         var accessBlocked by remember { mutableStateOf(VyroxTelemetry.isBlocked(context)) }
+        var connectionState by remember { mutableStateOf(VyroxConnectionState.CHECKING) }
+        LaunchedEffect(Unit) {
+            while (true) {
+                connectionState = VyroxConnectionGuard.check(context)
+                if (connectionState != VyroxConnectionState.ONLINE) {
+                    VyroxDrawingSession.pause()
+                    context.stopService(Intent(context, VyroxFloatingService::class.java))
+                    context.stopService(Intent(context, SmartDrawingFrameService::class.java))
+                }
+                kotlinx.coroutines.delay(8_000)
+            }
+        }
         LaunchedEffect(Unit) {
             runCatching { VyroxTelemetry.track(context, "app_open") }
             while (true) {
@@ -189,6 +201,49 @@ fun VyroxAppShell() {
                         letterSpacing = 1.2.sp,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp)
                     )
+                }
+            }
+
+            if (connectionState != VyroxConnectionState.ONLINE) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = Color(0xFF090C10)
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(28.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text("VYROX", color = Color(0xFFBFC7D0), fontSize = 28.sp,
+                            fontWeight = FontWeight.Black, letterSpacing = 4.sp)
+                        Spacer(Modifier.height(22.dp))
+                        CircularProgressIndicator(color = Color(0xFFBFC7D0), strokeWidth = 2.dp)
+                        Spacer(Modifier.height(18.dp))
+                        Text(
+                            when (connectionState) {
+                                VyroxConnectionState.CHECKING -> "CHECKING CONNECTION"
+                                VyroxConnectionState.NO_INTERNET -> "INTERNET CONNECTION REQUIRED"
+                                VyroxConnectionState.SLOW -> "NETWORK IS SLOW"
+                                VyroxConnectionState.SERVER_UNAVAILABLE -> "SERVER NOT RESPONDING"
+                                VyroxConnectionState.MAINTENANCE -> "VYROX SERVER MAINTENANCE"
+                                VyroxConnectionState.ONLINE -> "CONNECTED"
+                            },
+                            color = Color(0xFFF0F2F4), fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold, letterSpacing = 1.sp
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            when (connectionState) {
+                                VyroxConnectionState.NO_INTERNET -> "Turn on Wi-Fi or mobile data. The app will unlock after the server is verified."
+                                VyroxConnectionState.SLOW -> "Your connection is taking longer than expected. Please wait while VYROX verifies the server."
+                                VyroxConnectionState.SERVER_UNAVAILABLE -> "Unable to verify the VYROX server. Retrying automatically."
+                                VyroxConnectionState.MAINTENANCE -> "VYROX is temporarily unavailable. Please try again later."
+                                else -> "Please wait. VYROX is verifying your connection."
+                            },
+                            color = Color(0xFFA5AFB9), fontSize = 12.sp,
+                            lineHeight = 18.sp
+                        )
+                    }
                 }
             }
             if (showCinematicIntro) {
