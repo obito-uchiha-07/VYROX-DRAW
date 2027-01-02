@@ -669,7 +669,7 @@ private fun VyroxAppShellContent(theme: String, onThemeChange: (String) -> Unit)
                             VyroxPage.SMART_FRAME -> SmartDrawingFramePage(onSaveAndExit = { page = VyroxPage.HOME })
                             VyroxPage.DRAWING, VyroxPage.TOOLS, VyroxPage.QUEUE -> Unit
                             VyroxPage.SETTINGS -> VyroxSettingsPage(theme, onThemeChange)
-                            VyroxPage.HELP -> HelpSupportPageV2(savedWeplayId, savedWeplayNickname, savedWeplayCharm, savedWeplayPhoto)
+                            VyroxPage.HELP -> HelpSupportCenter(savedWeplayId, savedWeplayNickname, savedWeplayCharm, savedWeplayPhoto)
 
                         }
                     }
