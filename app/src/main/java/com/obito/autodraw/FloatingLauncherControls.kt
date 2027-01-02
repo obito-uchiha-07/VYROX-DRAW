@@ -67,14 +67,14 @@ fun FloatingLauncherControls(modifier: Modifier = Modifier, compact: Boolean = f
         hostLifecycle?.addObserver(observer)
         onDispose { hostLifecycle?.removeObserver(observer) }
     }
-    LaunchedEffect(hostResumed) {
-        if (hostResumed) {
-            refreshEnabledState()
-            while (true) {
-                kotlinx.coroutines.delay(350)
-                refreshEnabledState()
-            }
+    // SharedPreferences notifies the launcher immediately when the overlay
+    // service changes its state. No periodic polling is needed.
+    DisposableEffect(floatingPrefs) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "enabled") refreshEnabledState()
         }
+        floatingPrefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { floatingPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
 
     val neon = Color(0xFFBFC7D0)
