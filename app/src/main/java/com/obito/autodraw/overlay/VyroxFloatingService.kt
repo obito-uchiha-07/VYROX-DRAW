@@ -570,6 +570,7 @@ class VyroxFloatingService : Service() {
         panel.addView(colourPrompt, LinearLayout.LayoutParams(-1, -2))
 
         val refresh = android.os.Handler(android.os.Looper.getMainLooper())
+        var lastLayoutMeasureAt = 0L
         val refreshTask = object : Runnable {
             override fun run() {
                 if (root === panel) {
@@ -604,35 +605,37 @@ class VyroxFloatingService : Service() {
                         colourName.animate().cancel()
                         colourName.alpha = .62f
                         colourName.animate().alpha(1f).setDuration(180L).start()
-                    }
-                    colourName.text = if (liveIndex >= 0) {
-                        ColorPalette.slotLabel(liveIndex) + " · " +
-                            (ColorPalette.colorNameAt(liveIndex) ?: "COLOUR") + "  " +
-                            (ColorPalette.hexAt(liveIndex) ?: "")
-                    } else "PALETTE READY · ORIGINAL 120 COLORS"
-                    val nextSwatch = GradientDrawable().apply {
-                        setColor(ColorPalette.swatchAt(liveIndex) ?: Color.BLACK)
-                        cornerRadius = dp(3).toFloat()
-                        setStroke(dp(1), Color.WHITE)
-                    }
-                    val crossfadeDuration = motionDuration(220L)
-                    if (crossfadeDuration > 0L && swatch.background != null) {
-                        val previous = swatch.background.constantState?.newDrawable()?.mutate() ?: nextSwatch
-                        val crossfade = android.graphics.drawable.TransitionDrawable(arrayOf(previous, nextSwatch))
-                        swatch.background = crossfade
-                        crossfade.startTransition(crossfadeDuration.toInt())
-                    } else {
-                        swatch.background = nextSwatch
-                    }
-                    paletteCells.forEach { (index, cell) ->
-                        cell.background = GradientDrawable().apply {
-                            setColor(ColorPalette.swatchAt(index) ?: Color.DKGRAY)
-                            cornerRadius = dp(1).toFloat()
-                            setStroke(dp(if (index == liveIndex) 2 else 1), if (index == liveIndex) Color.WHITE else 0x66000000)
+                        colourName.text = if (liveIndex >= 0) {
+                            ColorPalette.slotLabel(liveIndex) + " · " +
+                                (ColorPalette.colorNameAt(liveIndex) ?: "COLOUR") + "  " +
+                                (ColorPalette.hexAt(liveIndex) ?: "")
+                        } else "PALETTE READY · ORIGINAL 120 COLORS"
+                        val nextSwatch = GradientDrawable().apply {
+                            setColor(ColorPalette.swatchAt(liveIndex) ?: Color.BLACK)
+                            cornerRadius = dp(3).toFloat()
+                            setStroke(dp(1), Color.WHITE)
+                        }
+                        val crossfadeDuration = motionDuration(220L)
+                        if (crossfadeDuration > 0L && swatch.background != null) {
+                            val previous = swatch.background.constantState?.newDrawable()?.mutate() ?: nextSwatch
+                            val crossfade = android.graphics.drawable.TransitionDrawable(arrayOf(previous, nextSwatch))
+                            swatch.background = crossfade
+                            crossfade.startTransition(crossfadeDuration.toInt())
+                        } else {
+                            swatch.background = nextSwatch
+                        }
+                        // Rebuild palette cell drawables only when the active colour changes.
+                        paletteCells.forEach { (index, cell) ->
+                            cell.background = GradientDrawable().apply {
+                                setColor(ColorPalette.swatchAt(index) ?: Color.DKGRAY)
+                                cornerRadius = dp(1).toFloat()
+                                setStroke(dp(if (index == liveIndex) 2 else 1), if (index == liveIndex) Color.WHITE else 0x66000000)
+                            }
                         }
                     }
                     val lp = params
-                    if (lp != null) {
+                    if (lp != null && android.os.SystemClock.uptimeMillis() - lastLayoutMeasureAt >= 1_000L) {
+                        lastLayoutMeasureAt = android.os.SystemClock.uptimeMillis()
                         val screenHeight = (resources.displayMetrics.heightPixels - dp(48)).coerceAtLeast(dp(160))
                         panel.measure(
                             View.MeasureSpec.makeMeasureSpec(lp.width, View.MeasureSpec.EXACTLY),
@@ -645,7 +648,7 @@ class VyroxFloatingService : Service() {
                             runCatching { wm.updateViewLayout(panel, lp) }
                         }
                     }
-                    refresh.postDelayed(this, 400L)
+                    refresh.postDelayed(this, 500L)
                 }
             }
         }
